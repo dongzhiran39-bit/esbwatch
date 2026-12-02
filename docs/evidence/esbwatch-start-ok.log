@@ -1,0 +1,53 @@
+# host: 2026-12-01 23:53:35 EST
+# QEMU command: qemu-system-x86_64 -smp 2 -accel tcg -cpu max -m 1G -drive file=qemu-image/output/disk-qemu.vmdk,if=ide,id=drv0 -kernel qemu-image/output/ifs.bin -nographic -serial mon:stdio -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device i6300esb -action watchdog=reset
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+
+
+iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+3EFC6D60+3EF06D60 CA00
+Press Ctrl-B to configure iPXE (PCI 00:03.0)...                                                                               
+
+
+Booting from ROM..
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+System behaves poorly without PCID support.
+overriding mask for controller 2, vector_base 0
+---> Starting slogger2
+---> Starting PCI Services
+---> Starting fsevmgr
+# ---> Starting devb
+---> Mounting file systems
+Path=0 - Intel 82371SB
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+Path=1 - Intel 82371SB
+ target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+
+---> Mounting file systems
+---> Starting Networking
+if_up: tries exhausted
+ifconfig: interface vtnet0 does not exist
+no valid interfaces found
+---> Starting sshd
+---> Starting misc
+
+To exit QEMU, type <ctrl>a x
+
+[?7hProcess count:22
+Startup complete
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+export PCI_HW_MODULE=/proc/boot/pci_hw-Intel_x86.so PCI_HW_CONFIG_FILE=/proc/boot/pci_hw.cfg
+# esbwatch -v -t 4000 -k 250 -p 40 &
+[1] 307202
+# esbwatch: [pci] I/O privilege ok; pci_device_find
+esbwatch: [pci] found bdf 0x28, attaching
+esbwatch: [pci] attached, reading BARs
+esbwatch: [pci] nba 1, BAR0 0xfebf2000 size 0x10
+esbwatch: [pci] mapped at 226db43000
+esbwatch: probing
+esbwatch: i6300esb at BAR0 0xfebf2000
+esbwatch: /dev/esbwatch ready: hw timeout 4000 ms (2035 ticks/stage), kick every 250 ms at priority 40
+esbwatch:      0.018 s  arm            
+pidin -p esbwatch
+     pid tid name                         prio STATE          Blocked                     
+  307202   1 system/bin/esbwatch           40f RECEIVE        1                           
+# 
+# [host +41.4s] scenario completed

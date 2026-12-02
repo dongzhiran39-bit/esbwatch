@@ -1,6 +1,6 @@
 # Status, verified vs. not yet
 
-Last updated 2026-12-01.
+Last updated 2026-12-02.
 
 ## Verified (on a Linux host)
 
@@ -17,45 +17,49 @@ Last updated 2026-12-01.
 * QEMU quirk found: in 10.0.3 the config readback of the stage-1 field is
   `0x11`-masked. It is harmless and documented.
 
-## Toolchain (2026-12-01, 23:30 ET)
+## On QNX 8.0 in QEMU (2026-12-02, ~00:30 ET, TCG: /dev/kvm not writable)
 
-* QNX Software Center 2.0.4 installed headless at `~/qnx/qnxsoftwarecenter`
-  (EULA accepted with `--agree`). `-testConnections` passes.
-* Not installed yet: SDP 8.0. The CLI only takes myQNX credentials as
-  `-myqnx.password <pw>` or through `@<options_file>` (one argument per line).
-  Without credentials, `-list` fails ("allrepos is null") and no license keys
-  are local.
-* Ready to run: `../qnx-hosttools/install-sdp.sh`, which reads
-  `~/.qnx/myqnx-options`. It runs sync and activate on the licenses, mirrors
-  the baseline, installs `com.qnx.qnx800` into `~/qnx800`, then adds the PCI
-  server/lib, devs-virtio and mkqnximage packages. Package IDs come from
-  QNX's CTI 8.0.5 list (copy in `../qnx-hosttools/`).
-* mkqnximage takes extra QEMU options from `local/snippets/qemu_options.custom`
-  (see `qemu-image/`).
+Done and observed:
 
-## Not yet done (needs a QNX Everywhere license and SDP 8.0)
+* SDP 8.0 installed headless into `~/qnx800` with QNX Software Center 2.0.4
+  (baseline `com.qnx.qnx800`, PCI server/lib, devs-virtio, mkqnximage). The
+  license was activated with `-addLicenseKey` + `-activateAll`. The myQNX
+  credentials file has been deleted.
+* `make -C qnx ARCHES=x86_64` builds `esbwatch` and `esbctl` with qcc
+  (gcc 12.2, `-Wall -Wextra`, 0 warnings). aarch64le has not been built yet.
+* `mkqnximage --type=qemu --arch=x86_64` image with `-device i6300esb
+  -action watchdog=reset` boots under TCG to a shell in about 25 s.
+* `pci-tool -v` lists `B000:D05:F00 8086/25ab Intel 6300ESB Watchdog Timer`
+  (`docs/evidence/demo-console.log`).
+* Bug found and fixed: `pci_device_read_ba()` got a SIGSEGV
+  (`docs/evidence/readba-crash-before-fix.log`). The fix is
+  `ThreadCtl(_NTO_TCTL_IO)` before the libpci calls. After it, BAR0 = 0xfebf2000
+  (size 0x10), memory decode on (command 0x0103), and the mapping works
+  (`docs/evidence/esbwatch-start-ok.log`).
+* Supervisor on QNX: `/dev/esbwatch` comes up, and clients register over devctl
+  (control-loop 200 ms / 20 ms critical, telemetry non-critical). Healthy run
+  after 17 s: 69 kicks, 0 withheld. Worst wake-up lateness of the 20 ms control
+  loop under TCG: 9.3 ms. The injected hang gives `deadline-miss` and `TRIP` at
+  24.512 s, and feeding stops (`docs/evidence/demo-console.log`).
 
-* [ ] Compile `src/qnx/*.c` with `qcc -Vgcc_ntox86_64` and `-Vgcc_ntoaarch64le`.
-      The code has only been syntax-checked against hand-written stub headers.
-      That catches typos, not API mismatches. Points to check:
-      `pci_strerror()` exists; `mmap_device_memory()` flags; the
-      `iofunc_*_verify` and `iofunc_*_default` prototypes with a custom OCB;
-      `_IO_READ_GET_NBYTES`.
-* [ ] Build a QEMU image with `mkqnximage --type=qemu --arch=x86_64` and add
-      the binaries. Confirm the file names in `tools/run-qemu.sh` and how
-      mkqnximage takes extra QEMU arguments.
-* [ ] Check that `pci-server` enumerates 8086:25ab and that BAR0 maps.
-* [ ] Run the demo end to end: fed, then hang, then reset, then
-      "previous boot ended in a watchdog reset".
-* [ ] Measure kick lateness with and without `esbctl hog`. Report the numbers
-      as-is (TCG or KVM noted).
-* [ ] Check that a killed client produces `close_ocb` without the magic. This
-      is expected from QNX semantics, but it has to be observed.
-* [ ] Optional: aarch64 `-M virt` with `-device i6300esb`. On that machine
-      QEMU has no other watchdog.
-* [ ] Check whether SDP 8.0 already ships an i6300esb driver or a `wdtkick`
-      recipe for it. If it does, reposition the project around the deadline
-      supervision.
+**Open blocker: the hardware reset does not happen.** After `TRIP` (no kicks)
+the guest keeps running for more than 10 s. With `esbwatch` frozen by SIGSTOP,
+there is still no reset after 30 s (`docs/evidence/sigstop-no-reset.log`). The
+enable bit reads back set. The same `esb_hw.c` resets QEMU 10.0.3's i6300esb in
+4001 ms under qtest, so the suspicion is that the BAR0 MMIO writes (unlock,
+preload, reload) don't reach the device from the QNX guest. The timer would then
+run on its power-on preload of about 17 min per stage. This is not verified yet.
+Next: rebuild QEMU with i6300esb debug output (or watch its writes through the
+gdbstub/monitor), check the access width and offsets, and compare with the qtest
+trace. Until this is fixed, the "previous boot ended in a watchdog reset" step
+has **not** been demonstrated on QNX.
+
+## Still to do
+
+* [ ] Fix the reset above, then run `tools/demo-scenario.txt` end to end.
+* [ ] aarch64le build. Kick lateness with and without `esbctl hog`.
+* [ ] Observe that killing a client produces `close_ocb` without the magic.
+* [ ] Check whether SDP 8.0 already ships an i6300esb driver.
 
 ## Submission checklist (Devpost, due 2026-12-15 14:00 ET)
 

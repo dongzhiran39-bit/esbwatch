@@ -14,6 +14,7 @@ struct esb_qnx {
     size_t       map_len;
 };
 
+extern int esb_qnx_trace;
 int  esb_qnx_open(struct esb_qnx *q, unsigned index, struct esb_bus *bus);
 void esb_qnx_close(struct esb_qnx *q);
 

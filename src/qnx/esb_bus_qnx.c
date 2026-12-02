@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include <stdio.h>
+#include <sys/neutrino.h>
 #include <stdint.h>
 #include <string.h>
 #include <errno.h>
@@ -18,6 +19,9 @@
 #include "esb_hw.h"
 #include "esb_regs.h"
 #include "esb_bus_qnx.h"
+
+int esb_qnx_trace;
+#define TRACE(...) do { if (esb_qnx_trace) fprintf(stderr, "esbwatch: [pci] " __VA_ARGS__); } while (0)
 
 static int q_rd8(void *ctx, unsigned off, uint8_t *v)
 {
@@ -68,16 +72,25 @@ int esb_qnx_open(struct esb_qnx *q, unsigned index, struct esb_bus *bus)
     int_t nba = 6;
 
     memset(q, 0, sizeof *q);
+    /* libpci's x86 hardware module touches I/O ports while translating BARs;
+     * without I/O privilege that traps as SIGSEGV inside pci_device_read_ba(). */
+    if (ThreadCtl(_NTO_TCTL_IO, 0) == -1) {
+        fprintf(stderr, "esbwatch: ThreadCtl(_NTO_TCTL_IO): %s (run as root)\n", strerror(errno));
+        return -EPERM;
+    }
+    TRACE("I/O privilege ok; pci_device_find\n");
     q->bdf = pci_device_find(index, ESB_PCI_VENDOR_INTEL, ESB_PCI_DEVICE_ESB_9, PCI_CCODE_ANY);
     if (q->bdf == PCI_BDF_NONE) {
         fprintf(stderr, "esbwatch: no i6300esb (8086:25ab) instance %u on the PCI bus\n", index);
         return -ENODEV;
     }
+    TRACE("found bdf 0x%x, attaching\n", (unsigned)q->bdf);
     q->hdl = pci_device_attach(q->bdf, pci_attachFlags_EXCLUSIVE_OWNER, &err);
     if (q->hdl == NULL) {
         fprintf(stderr, "esbwatch: pci_device_attach: %s\n", pci_strerror(err));
         return -EBUSY;
     }
+    TRACE("attached, reading BARs\n");
     err = pci_device_read_ba(q->hdl, &nba, ba, pci_reqType_e_UNSPECIFIED);
     if (err != PCI_ERR_OK || nba < 1) {
         fprintf(stderr, "esbwatch: pci_device_read_ba: %s (nba %d)\n", pci_strerror(err), (int)nba);
@@ -95,6 +108,28 @@ int esb_qnx_open(struct esb_qnx *q, unsigned index, struct esb_bus *bus)
         pci_device_detach(q->hdl);
         return -EIO;
     }
+    {
+        /* Make sure memory decoding is on, otherwise BAR0 writes (timer preload,
+         * reload/kick) go nowhere and the timer runs on its power-on preload. */
+        pci_cmd_t cmd = 0, cmd_out = 0;
+        err = pci_device_read_cmd(q->bdf, &cmd);
+        if (err != PCI_ERR_OK) {
+            fprintf(stderr, "esbwatch: pci_device_read_cmd: %s\n", pci_strerror(err));
+            pci_device_detach(q->hdl);
+            return -EIO;
+        }
+        TRACE("PCI command 0x%04x (memory decode %s)\n", (unsigned)cmd, (cmd & 0x2) ? "on" : "off");
+        if (!(cmd & 0x2)) {
+            err = pci_device_write_cmd(q->hdl, cmd | 0x2, &cmd_out);
+            if (err != PCI_ERR_OK) {
+                fprintf(stderr, "esbwatch: pci_device_write_cmd: %s\n", pci_strerror(err));
+                pci_device_detach(q->hdl);
+                return -EIO;
+            }
+            TRACE("PCI command now 0x%04x\n", (unsigned)cmd_out);
+        }
+    }
+    TRACE("nba %d, BAR0 0x%llx size 0x%llx\n", (int)nba, (unsigned long long)q->bar0.addr, (unsigned long long)q->bar0.size);
     q->map_len = q->bar0.size < 0x1000 ? 0x1000 : (size_t)q->bar0.size;
     void *p = mmap_device_memory(NULL, q->map_len, PROT_READ | PROT_WRITE | PROT_NOCACHE, 0,
                                  (uint64_t)q->bar0.addr);
@@ -105,6 +140,7 @@ int esb_qnx_open(struct esb_qnx *q, unsigned index, struct esb_bus *bus)
         return -EIO;
     }
     q->regs = p;
+    TRACE("mapped at %p\n", p);
 
     bus->ctx = q;
     bus->cfg_rd8 = q_rd8;

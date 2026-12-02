@@ -77,7 +77,7 @@ static void ocb_free(struct esbw_ocb *o)
     free(o);
 }
 
-static iofunc_funcs_t ocb_funcs = { _IOFUNC_NFUNCS, ocb_calloc, ocb_free };
+static iofunc_funcs_t ocb_funcs = { .nfuncs = _IOFUNC_NFUNCS, .ocb_calloc = ocb_calloc, .ocb_free = ocb_free };
 
 static void report_new_events(void)
 {
@@ -287,7 +287,7 @@ int main(int argc, char **argv)
         case 'd': g.default_deadline_ms = (uint32_t)strtoul(optarg, NULL, 0); break;
         case 'i': pci_index = (unsigned)strtoul(optarg, NULL, 0); break;
         case 'n': nowayout = 1; break;
-        case 'v': g.verbose++; break;
+        case 'v': g.verbose++; esb_qnx_trace = 1; break;
         default: usage();
         }
     }
@@ -305,6 +305,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "esbwatch: warning: could not set SCHED_FIFO priority %d\n", g.prio);
 
     if (esb_qnx_open(&g.pci, pci_index, &g.bus) != 0) return 1;
+    if (g.verbose) fprintf(stderr, "esbwatch: probing\n");
     if (esb_probe(&g.hw, &g.bus) != 0) { fprintf(stderr, "esbwatch: probe failed\n"); return 1; }
     fprintf(stderr, "esbwatch: i6300esb at BAR0 0x%llx%s%s\n", (unsigned long long)g.pci.bar0.addr,
             g.hw.boot_was_wdt ? "; PREVIOUS BOOT ENDED IN A WATCHDOG RESET" : "",

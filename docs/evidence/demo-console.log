@@ -1,0 +1,156 @@
+# host: 2026-12-01 23:54:22 EST
+# QEMU command: qemu-system-x86_64 -smp 2 -accel tcg -cpu max -m 1G -drive file=qemu-image/output/disk-qemu.vmdk,if=ide,id=drv0 -kernel qemu-image/output/ifs.bin -nographic -serial mon:stdio -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device i6300esb -action watchdog=reset
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+
+
+iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+3EFC6D60+3EF06D60 CA00
+Press Ctrl-B to configure iPXE (PCI 00:03.0)...                                                                               
+
+
+Booting from ROM..
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+System behaves poorly without PCID support.
+overriding mask for controller 2, vector_base 0
+---> Starting slogger2
+---> Starting PCI Services
+---> Starting fsevmgr
+# ---> Starting devb
+Path=0 - Intel 82371SB
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+Path=1 - Intel 82371SB
+ target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+
+---> Mounting file systems
+---> Mounting file systems
+---> Starting Networking
+if_up: tries exhausted
+ifconfig: interface vtnet0 does not exist
+no valid interfaces found
+---> Starting sshd
+---> Starting misc
+
+To exit QEMU, type <ctrl>a x
+
+[?7hProcess count:22
+Startup complete
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+u
+# [host +24.3s] --- PCI: is the i6300esb (8086:25ab) enumerated by pci-server? ---
+name -a
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+# pci-tool -v
+
+Partition: pci
+
+Managing Server ID: 1, pid: 28676, running
+B000:D00:F00 @ idx 0
+	vid/did: 8086/1237
+		Intel Corporation, 440FX - 82441FX PMC [Natoma]
+	class/subclass/reg: 06/00/00
+		Host-to-PCI Bridge Device
+
+B000:D01:F00 @ idx 1
+	vid/did: 8086/7000
+		Intel Corporation, 82371SB PIIX3 ISA [Natoma/Triton II]
+	class/subclass/reg: 06/01/00
+		PCI-to-ISA Bridge Device
+
+B000:D01:F01 @ idx 2
+	vid/did: 8086/7010
+		Intel Corporation, 82371SB PIIX3 IDE [Natoma/Triton II]
+	class/subclass/reg: 01/01/80
+		IDE Controller (ANSI INCITS370-2004)
+
+B000:D01:F03 @ idx 3
+	vid/did: 8086/7113
+		Intel Corporation, 82371AB/EB/MB PIIX4 ACPI
+	class/subclass/reg: 06/80/00
+		Other Bridge Device
+
+B000:D02:F00 @ idx 4
+	vid/did: 1234/1111
+		<vendor id - unknown>, <device id - unknown>
+	class/subclass/reg: 03/00/00
+		PC Compatible VGA Display Controller
+
+B000:D03:F00 @ idx 5
+	vid/did: 8086/100e
+		Intel Corporation, 82540EM Gigabit Ethernet Controller
+	class/subclass/reg: 02/00/00
+		Ethernet Network Controller
+
+B000:D04:F00 @ idx 6
+	vid/did: 1af4/1005
+		Red Hat, Inc., Virtio RNG
+	class/subclass/reg: 00/ff/00
+		<Classcode is undefined>
+
+B000:D05:F00 @ idx 7
+	vid/did: 8086/25ab
+		Intel Corporation, 6300ESB Watchdog Timer
+	class/subclass/reg: 08/80/00
+		Other Base Systems Peripheral
+
+
+# pidin -p pci-server
+     pid tid name                         prio STATE          Blocked                     
+   28676   1 proc/boot/pci-server          10r RECEIVE        1                           
+   28676   2 proc/boot/pci-server          10r RECEIVE        1                           
+   28676   3 proc/boot/pci-server          10r RECEIVE        1                           
+# ls -l /system/bin/esbwatch /system/bin/esbctl /usr/lib/ldqnx-64.so.2
+ls: /usr/lib/ldqnx-64.so.2: No such file or directory
+-rwxr-xr-x  1 root root  31688 2026-12-02 04:38 /system/bin/esbctl
+-rwxr-xr-x  1 root root 101784 2026-12-02 04:53 /system/bin/esbwatch
+# 
+# [host +32.5s] --- start esbwatch (hw timeout 4000 ms, kick 250 ms, prio 40) ---
+esbwatch -t 4000 -k 250 -p 40 &
+[1] 339970
+# esbwatch: i6300esb at BAR0 0xfebf2000
+esbwatch: /dev/esbwatch ready: hw timeout 4000 ms (2035 ticks/stage), kick every 250 ms at priority 40
+esbwatch:      0.011 s  arm            
+pidin -p esbwatch
+     pid tid name                         prio STATE          Blocked                     
+  339970   1 system/bin/esbwatch           40f RECEIVE        1                           
+# 
+# [host +36.6s] --- critical control loop (deadline 200 ms, period 20 ms, hangs after 20 s) + non-critical telemetry ---
+esbctl run control-loop 200 20 -p 30 --hang-after 20 &
+[2] 352274
+# esbwatch:      4.117 s  register       control-loop
+control-loop: registered, deadline 200 ms, beating every 20 ms
+esbctl run telemetry 2000 500 -N &
+[3] 356372
+# esbwatch:      4.134 s  register       telemetry
+telemetry: registered, deadline 2000 ms, beating every 500 ms (non-critical)
+control-loop: 5 s, 250 beats, worst wake-up lateness 9.329 ms
+telemetry: 5 s, 10 beats, worst wake-up lateness 0.527 ms
+telemetry: 10 s, 20 beats, worst wake-up lateness 0.595 ms
+control-loop: 10 s, 501 beats, worst wake-up lateness 9.329 ms
+
+# [host +46.8s] --- fed: status while healthy ---
+cat /dev/esbwatch
+esbwatch: i6300esb armed, timeout 4000 ms, kick 250 ms, feeding
+uptime 14.354 s, kicks 57, withheld 0, worst kick lateness 0.640 ms
+  control-loop         pid 352274   ok      deadline   200 ms  last beat   14.879 ms ago  worst gap   28.953 ms  beats 511
+  telemetry            pid 356372   ok      deadline  2000 ms  last beat  218.639 ms ago  worst gap  500.177 ms  beats 20  (non-critical)
+# esbctl status
+hardware   i6300esb, timeout 4000 ms, kick every 250 ms
+state      feeding, uptime 17.385 s, 69 kicks, 0 withheld
+kicker     worst timer lateness 1.538 ms
+  control-loop         pid 352274   ok      deadline   200 ms  age    5.355 ms  worst gap   28.953 ms  663 beats
+  telemetry            pid 356372   ok      deadline  2000 ms  age  248.957 ms  worst gap  500.277 ms  26 beats (non-critical)
+# telemetry: 15 s, 30 beats, worst wake-up lateness 0.609 ms
+control-loop: 15 s, 751 beats, worst wake-up lateness 9.329 ms
+
+# [host +53.0s] --- waiting for the injected hang ---
+control-loop: HANG injected at 20.000 s (alive, no more heartbeats)
+
+# [host +56.6s] --- hang injected; expecting deadline-miss, TRIP, then hardware reset ---
+esbwatch: feeding stopped; hardware reset expected within 4250 ms
+esbwatch:     24.512 s  deadline-miss  control-loop
+esbwatch:     24.512 s  TRIP           control-loop
+telemetry: 21 s, 41 beats, worst wake-up lateness 0.609 ms
+telemetry: 26 s, 51 beats, worst wake-up lateness 2.260 ms
+
+# [host +67.1s] TIMEOUT waiting for /feeding stopped/
+
+# [host +67.1s] scenario FAILED

@@ -1,0 +1,44 @@
+# Demo flow driven by tools/qnx_console.py (serial console of the QNX guest)
+expect Startup complete 400
+sleep 3
+send uname -a
+note --- PCI: is the i6300esb (8086:25ab) enumerated by pci-server? ---
+send pci-tool -v
+sleep 4
+send pidin -p pci-server
+sleep 2
+send ls -l /system/bin/esbwatch /system/bin/esbctl /usr/lib/ldqnx-64.so.2
+sleep 2
+note --- start esbwatch (hw timeout 4000 ms, kick 250 ms, prio 40) ---
+send esbwatch -t 4000 -k 250 -p 40 &
+expect ready: hw timeout 30
+sleep 2
+send pidin -p esbwatch
+sleep 2
+note --- critical control loop (deadline 200 ms, period 20 ms, hangs after 20 s) + non-critical telemetry ---
+send esbctl run control-loop 200 20 -p 30 --hang-after 20 &
+expect control-loop: registered 30
+send esbctl run telemetry 2000 500 -N &
+expect telemetry: registered 30
+sleep 10
+note --- fed: status while healthy ---
+send cat /dev/esbwatch
+sleep 3
+send esbctl status
+sleep 3
+note --- waiting for the injected hang ---
+expect HANG injected 60
+note --- hang injected; expecting deadline-miss, TRIP, then hardware reset ---
+expect TRIP 30
+expect feeding stopped 10
+expect SeaBIOS 60
+note --- QEMU reset the guest (i6300esb fired, -action watchdog=reset) ---
+expect Startup complete 400
+sleep 3
+send esbwatch -t 4000 -k 250 -p 40 &
+expect PREVIOUS BOOT ENDED IN A WATCHDOG RESET 30
+sleep 3
+send cat /dev/esbwatch
+sleep 3
+send slay esbwatch
+sleep 3

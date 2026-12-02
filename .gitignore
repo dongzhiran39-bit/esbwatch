@@ -1,3 +1,8 @@
 build-host/
 qnx/out-qnx/
 *.o
+qemu-image/output/
+qemu-image/local/ssh-ident*
+qemu-image/local/options
+qemu-image/local/misc_files/
+qemu-image/local/valgrind.files
