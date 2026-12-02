@@ -7,6 +7,8 @@ scenario lines:
   send <text>                  type text + newline
   sleep <s>
   note <text>                  write a host-side marker into the log
+Optional: CAST=<file> also records an asciinema v2 cast (console output with
+timestamps; notes become "m" marker events) for rendering the demo video.
 Boots: qemu-system-x86_64 (TCG unless /dev/kvm is writable) with the
 disk/ifs from mkqnximage plus output/build/qemu_options
 (-device i6300esb -action watchdog=reset). Host tool, MIT.
@@ -25,7 +27,14 @@ cmd = [qemu, *datadir, "-smp", "2", *accel, "-m", "1G",
        *qopts]
 log = open(logf, "w", buffering=1)
 t0 = time.time()
-def w(s): log.write(s)
+import json
+cast = open(os.environ["CAST"], "w", buffering=1) if os.environ.get("CAST") else None
+if cast:
+    cast.write(json.dumps({"version": 2, "width": 100, "height": 30, "timestamp": int(t0)}) + "\n")
+def w(s, kind="o"):
+    log.write(s)
+    if cast:
+        cast.write(json.dumps([round(time.time() - t0, 3), kind, s]) + "\n")
 w(f"# host: {time.strftime('%Y-%m-%d %H:%M:%S %Z')}\n# QEMU command: {' '.join(cmd)}\n")
 p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=0)
 buf = ""
@@ -73,7 +82,7 @@ for line in open(scen):
         while time.time() < end:
             pump(0.2)
     elif op == "note":
-        w(f"\n# [host +{time.time()-t0:.1f}s] {arg}\n")
+        w(f"\n# [host +{time.time()-t0:.1f}s] {arg}\n", "m")
 w(f"\n# [host +{time.time()-t0:.1f}s] scenario {'completed' if ok else 'FAILED'}\n")
 p.kill(); p.wait()
 sys.exit(0 if ok else 1)

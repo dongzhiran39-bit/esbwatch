@@ -11,8 +11,8 @@
 set -eu
 OUT=${1:?usage: run-qemu.sh <mkqnximage output dir> [action]}
 ACTION=${2:-reset}
-IFS_IMG=${IFS_IMG:-$OUT/ifs.bin}           # TODO verify name
-DISK_IMG=${DISK_IMG:-$OUT/disk-qemu.vmdk}  # TODO verify name
+IFS_IMG=${IFS_IMG:-$OUT/ifs.bin}           # mkqnximage output (verified with SDP 8.0)
+DISK_IMG=${DISK_IMG:-$OUT/disk-qemu.vmdk}  # mkqnximage output (verified with SDP 8.0)
 ACCEL=tcg
 [ -w /dev/kvm ] && ACCEL=kvm
 

@@ -1,0 +1,36 @@
+[title]
+Hi, I'm Jerry.
+This is esbwatch: a watchdog driver for QNX 8.0 that only feeds the hardware while your critical processes are actually keeping up.
+[arch]
+A plain watchdog kicker only proves that one process is alive.
+esbwatch is a resource manager at slash dev slash esbwatch.
+Critical tasks register a deadline, and then send heartbeats.
+As long as every one of them is on time, esbwatch keeps kicking the Intel 6300 ESB watchdog over PCI.
+If one of them hangs or crashes, the kicking stops, and the hardware resets the machine within a bound you can work out ahead of time.
+[boot]
+Everything from here on is a real run, sped up where it's just waiting.
+It's QNX 8.0 in QEMU, which emulates the 6300 ESB. So, not physical hardware, but the same driver.
+pci-server finds the watchdog: vendor 8086, device 25AB.
+[start]
+We start esbwatch with a four second hardware timeout, kicking every 250 milliseconds.
+A control loop registers with a 200 millisecond deadline.
+A telemetry task joins as non-critical, so if it fails, that only gets logged.
+[status]
+Here's the status while things are healthy.
+Every kick goes through, nothing is withheld, and kick lateness stays at a few milliseconds, even under emulation.
+[hang]
+At twenty seconds, the control loop hangs.
+It's still running. It just stops checking in.
+esbwatch sees the missed deadline, trips, and stops feeding.
+A few seconds later the watchdog fires, and QEMU resets the machine.
+[reboot]
+After the reboot, esbwatch reads the timeout flag from the chip, and reports that the previous boot ended in a watchdog reset.
+[bug]
+Getting here took one real bug hunt.
+I rebuilt QEMU with the device's debug output. The memory mapped writes were fine.
+The problem was config space. QNX's PCI library sent my eight and sixteen bit writes as thirty-two bit writes, and QEMU's model quietly ignores those.
+The register even read back correctly, but the timer was never enabled.
+The fix writes those two registers at their exact width.
+[outro]
+It's MIT licensed, with unit tests, a check against QEMU's real device model, and build steps for SDP 8.0.
+Thanks for watching.

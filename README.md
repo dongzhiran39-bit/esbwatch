@@ -52,7 +52,7 @@ device model.
 
 | Where | QNX feature |
 |---|---|
-| `src/qnx/esb_bus_qnx.c` | PCI server API: `pci_device_find`, `pci_device_attach(EXCLUSIVE_OWNER)`, `pci_device_read_ba`, `pci_device_cfg_rd8/16`, `pci_device_cfg_wr8/16`; `mmap_device_memory(PROT_NOCACHE)` for BAR0 |
+| `src/qnx/esb_bus_qnx.c` | `ThreadCtl(_NTO_TCTL_IO)`; exact-width 0xCF8/0xCFC config access for the 0x60/0x68 registers on x86 (see STATUS.md); PCI server API: `pci_device_find`, `pci_device_attach(EXCLUSIVE_OWNER)`, `pci_device_read_ba`, `pci_device_cfg_rd8/16`, `pci_device_cfg_wr8/16`; `mmap_device_memory(PROT_NOCACHE)` for BAR0 |
 | `src/qnx/esbwatch.c` | Resource manager at `/dev/esbwatch` (`resmgr_attach`, `iofunc_*`, custom OCB via `iofunc_funcs_t`); `devctl()` commands; `io_close_ocb` for crash detection; `timer_create` + `SIGEV_PULSE` into the dispatch loop (`pulse_attach`, `message_connect`); `SCHED_FIFO` priority; QNX priority inheritance on messages |
 | `src/qnx/esbctl.c` | Client: `devctl(DCMD_ESBW_*)`, `clock_nanosleep(TIMER_ABSTIME)` periodic task, fault injection (hang, crash, runaway), CPU hog at chosen priority |
 | `include/esbwatch.h` | `__DIOT/__DIOF/__DION` devctl encodings |
@@ -75,27 +75,40 @@ Debian/Ubuntu QEMU packages ship without the qtest accelerator. Build one with
 `QEMU_DATADIR=<qemu-src>/pc-bios`. A recorded run is in
 [docs/qtest-run.txt](docs/qtest-run.txt).
 
-### QNX 8.0 (target: QEMU x86_64; toolchain: QNX SDP 8.0 `qcc`)
+### QNX 8.0 (target: QEMU x86_64; toolchain: QNX SDP 8.0 `qcc`, gcc 12.2)
+
+Tested with QNX SDP 8.0 (QNX Everywhere, non-commercial) installed in
+`~/qnx800` with the PCI server/library, devs-virtio and `mkqnximage` packages,
+and QEMU 10.0 on a Linux x86_64 host. Under TCG it works without KVM.
 
 ```sh
 source ~/qnx800/qnxsdp-env.sh
-make -C qnx ARCHES=x86_64          # -> qnx/out-qnx/x86_64/{esbwatch,esbctl}
-# build a QEMU image with mkqnximage, copy the two binaries in, then boot it
-# with the watchdog attached:
-tools/run-qemu.sh <image-dir> reset   # adds: -device i6300esb -action watchdog=reset
+make -C qnx                         # -> qnx/out-qnx/{x86_64,aarch64le}/{esbwatch,esbctl}
+
+# QEMU image. local/snippets/ adds the binaries to /system/bin and
+# "-device i6300esb -action watchdog=reset" to the QEMU options.
+# system_files.custom uses absolute host paths; edit them if your checkout is
+# not at /workspace/bounties/qnx.
+cd qemu-image
+mkqnximage --type=qemu --arch=x86_64 --graphics=no --noprompt --build
+cd ..
+
+# Boot headless on the serial console and run the whole demo, logged
+python3 tools/qnx_console.py qemu-image docs/evidence/demo-console.log tools/demo-scenario.txt
+# (CAST=demo.cast also records an asciinema v2 cast; QEMU=/path overrides the binary)
 ```
 
-In the QNX guest:
+Or by hand in the guest (`mkqnximage --run`, or `tools/run-qemu.sh`):
 
 ```sh
-esbwatch -t 4000 -k 250 -p 40 &
-esbctl run control-loop 100 10 -p 30 --hang-after 20 &
-esbctl run telemetry 2000 500 -N &      # non-critical: failures are logged only
-cat /dev/esbwatch
+esbwatch -t 4000 -k 250 -p 40 &             # -v trace, -n nowayout, -L libpci config access
+esbctl run control-loop 200 20 -p 30 --hang-after 20 &
+esbctl run telemetry 2000 500 -N &          # non-critical: failures are only logged
+cat /dev/esbwatch                           # or: esbctl status
 ```
 
-The demo can be replayed headless with
-`python3 tools/qnx_console.py qemu-image docs/evidence/demo-console.log tools/demo-scenario.txt`.
+About 4 s after `TRIP` the i6300esb resets the guest. On the next boot
+`esbwatch` prints `PREVIOUS BOOT ENDED IN A WATCHDOG RESET`.
 
 ## Layout
 
@@ -107,7 +120,10 @@ sim/       esb_model.c  software model of QEMU's i6300esb (unit tests only)
 tests/     test_esb_hw.c  test_wdsup.c  test_integration.c
 tools/     qtest_bus.c  qtest_check.c  (drive QEMU's real device from esb_hw.c)
 qnx/       Makefile for qcc
-docs/      ARCHITECTURE.md  DEMO-SCRIPT.md  STATUS.md  qtest-run.txt
+docs/      ARCHITECTURE.md  DEMO-SCRIPT.md  STATUS.md  SUBMISSION.md  qtest-run.txt
+docs/evidence/  console logs and cast of the real QNX runs
+docs/demo/ narration.txt + render.py that build the demo video (mp4 not committed)
+qemu-image/  mkqnximage snippets (i6300esb + binaries)
 ```
 
 ## Limits
@@ -125,4 +141,6 @@ docs/      ARCHITECTURE.md  DEMO-SCRIPT.md  STATUS.md  qtest-run.txt
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT, Copyright (c) 2026 Chiyin Dong. See [LICENSE](LICENSE).
+
+Author: Jerry Dong <dongzhiran39@gmail.com>

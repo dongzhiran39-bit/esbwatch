@@ -1,4 +1,4 @@
-# host: 2026-12-02 00:03:25 EST
+# host: 2026-12-02 00:10:19 EST
 # QEMU command: qemu-system-x86_64 -smp 2 -accel tcg -cpu max -m 1G -drive file=qemu-image/output/disk-qemu.vmdk,if=ide,id=drv0 -kernel qemu-image/output/ifs.bin -nographic -serial mon:stdio -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 -device i6300esb -action watchdog=reset
 c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
 
@@ -35,7 +35,7 @@ To exit QEMU, type <ctrl>a x
 Startup complete
 QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 u
-# [host +24.5s] --- PCI: is the i6300esb (8086:25ab) enumerated by pci-server? ---
+# [host +24.7s] --- PCI: is the i6300esb (8086:25ab) enumerated by pci-server? ---
 name -a
 QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 # pci-tool -v
@@ -102,55 +102,55 @@ ls: /usr/lib/ldqnx-64.so.2: No such file or directory
 -rwxr-xr-x  1 root root  31688 2026-12-02 04:38 /system/bin/esbctl
 -rwxr-xr-x  1 root root 109184 2026-12-02 05:02 /system/bin/esbwatch
 # 
-# [host +32.7s] --- start esbwatch (hw timeout 4000 ms, kick 250 ms, prio 40) ---
+# [host +32.8s] --- start esbwatch (hw timeout 4000 ms, kick 250 ms, prio 40) ---
 esbwatch -t 4000 -k 250 -p 40 &
 [1] 339970
 # esbwatch: i6300esb at BAR0 0xfebf2000
 esbwatch: /dev/esbwatch ready: hw timeout 4000 ms (2035 ticks/stage), kick every 250 ms at priority 40
-esbwatch:      0.011 s  arm            
+esbwatch:      0.012 s  arm            
 pidin -p esbwatch
      pid tid name                         prio STATE          Blocked                     
   339970   1 system/bin/esbwatch           40f RECEIVE        1                           
 # 
-# [host +36.8s] --- critical control loop (deadline 200 ms, period 20 ms, hangs after 20 s) + non-critical telemetry ---
+# [host +37.0s] --- critical control loop (deadline 200 ms, period 20 ms, hangs after 20 s) + non-critical telemetry ---
 esbctl run control-loop 200 20 -p 30 --hang-after 20 &
 [2] 352274
-# esbwatch:      4.121 s  register       control-loop
+# esbwatch:      4.142 s  register       control-loop
 control-loop: registered, deadline 200 ms, beating every 20 ms
 esbctl run telemetry 2000 500 -N &
 [3] 356372
-# esbwatch:      4.139 s  register       telemetry
+# esbwatch:      4.167 s  register       telemetry
 telemetry: registered, deadline 2000 ms, beating every 500 ms (non-critical)
-control-loop: 5 s, 250 beats, worst wake-up lateness 9.315 ms
-telemetry: 5 s, 10 beats, worst wake-up lateness 1.844 ms
-control-loop: 
-# [host +46.9s] --- fed: status while healthy ---
-10 s, 501 beats, worst wake-up lateness 9.315 ms
+control-loop: 5 s, 250 beats, worst wake-up lateness 16.898 ms
+telemetry: 5 s, 10 beats, worst wake-up lateness 2.630 ms
+control-loop: 10 s, 500 beats, worst wake-up lateness 16.898 ms
+
+# [host +47.2s] --- fed: status while healthy ---
 cat /dev/esbwatch
 esbwatch: i6300esb armed, timeout 4000 ms, kick 250 ms, feeding
-uptime 14.161 s, kicks 56, withheld 0, worst kick lateness 2.422 ms
-  control-loop         pid 352274   ok      deadline   200 ms  last beat   16.546 ms ago  worst gap   28.595 ms  beats 501
-  telemetry            pid 356372   ok      deadline  2000 ms  last beat   19.495 ms ago  worst gap  500.919 ms  beats 20  (non-critical)
-# telemetry: 11 s, 21 beats, worst wake-up lateness 1.844 ms
+uptime 14.365 s, kicks 57, withheld 0, worst kick lateness 1.537 ms
+  control-loop         pid 352274   ok      deadline   200 ms  last beat   16.700 ms ago  worst gap   35.756 ms  beats 510
+  telemetry            pid 356372   ok      deadline  2000 ms  last beat  193.728 ms ago  worst gap  501.478 ms  beats 20  (non-critical)
+# telemetry: 11 s, 21 beats, worst wake-up lateness 2.630 ms
 esbctl status
 hardware   i6300esb, timeout 4000 ms, kick every 250 ms
-state      feeding, uptime 17.262 s, 68 kicks, 0 withheld
-kicker     worst timer lateness 2.422 ms
-  control-loop         pid 352274   ok      deadline   200 ms  age   16.921 ms  worst gap   28.595 ms  656 beats
-  telemetry            pid 356372   ok      deadline  2000 ms  age  119.913 ms  worst gap  500.919 ms  26 beats (non-critical)
-# control-loop: 15 s, 751 beats, worst wake-up lateness 9.315 ms
-telemetry: 16 s, 32 beats, worst wake-up lateness 4.211 ms
+state      feeding, uptime 17.489 s, 69 kicks, 0 withheld
+kicker     worst timer lateness 1.537 ms
+  control-loop         pid 352274   ok      deadline   200 ms  age   19.906 ms  worst gap   35.756 ms  666 beats
+  telemetry            pid 356372   ok      deadline  2000 ms  age  316.968 ms  worst gap  501.478 ms  26 beats (non-critical)
+# control-loop: 15 s, 750 beats, worst wake-up lateness 18.972 ms
+telemetry: 16 s, 31 beats, worst wake-up lateness 3.501 ms
 
-# [host +53.1s] --- waiting for the injected hang ---
+# [host +53.3s] --- waiting for the injected hang ---
 control-loop: HANG injected 
-# [host +56.9s] --- hang injected; expecting deadline-miss, TRIP, then hardware reset ---
+# [host +57.0s] --- hang injected; expecting deadline-miss, TRIP, then hardware reset ---
 at 20.001 s (alive, no more heartbeats)
 esbwatch: feeding stopped; hardware reset expected within 4250 ms
-esbwatch:     24.512 s  deadline-miss  control-loop
-esbwatch:     24.512 s  TRIP           control-loop
-telemetry: 21 s, 42 beats, worst wake-up lateness 4.211 ms
+esbwatch:     24.513 s  deadline-miss  control-loop
+esbwatch:     24.513 s  TRIP           control-loop
+telemetry: 21 s, 42 beats, worst wake-up lateness 3.501 ms
 c[?7l[2J[0mSeaBIOS
-# [host +61.4s] --- QEMU reset the guest (i6300esb fired, -action watchdog=reset) ---
+# [host +61.5s] --- QEMU reset the guest (i6300esb fired, -action watchdog=reset) ---
  (version 1.16.3-debian-1.16.3-2)
 
 
@@ -167,8 +167,8 @@ overriding mask for controller 2, vector_base 0
 ---> Starting PCI Services
 ---> Starting fsevmgr
 # ---> Starting devb
-Path=0 - Intel 82371SB---> Mounting file systems
-
+Path=0 - Intel 82371SB
+---> Mounting file systems
  target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
 Path=1 - Intel 82371SB
  target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+
@@ -189,12 +189,12 @@ esbwatch -t 4000 -k 250 -p 40 &
 [1] 307202
 # esbwatch: i6300esb at BAR0 0xfebf2000; PREVIOUS BOOT ENDED IN A WATCHDOG RESET
 esbwatch: /dev/esbwatch ready: hw timeout 4000 ms (2035 ticks/stage), kick every 250 ms at priority 40
-esbwatch:      0.017 s  arm            
+esbwatch:      0.013 s  arm            
 cat /dev/esbwatch
 esbwatch: i6300esb armed, timeout 4000 ms, kick 250 ms, feeding
-uptime 3.105 s, kicks 12, withheld 0, worst kick lateness 1.157 ms
+uptime 3.100 s, kicks 12, withheld 0, worst kick lateness 0.682 ms
 previous boot ended in a watchdog reset
 # slay esbwatch
 esbwatch: exiting, watchdog disabled
 # 
-# [host +95.3s] scenario completed
+# [host +95.5s] scenario completed

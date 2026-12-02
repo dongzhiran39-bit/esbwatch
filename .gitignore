@@ -6,3 +6,10 @@ qemu-image/local/ssh-ident*
 qemu-image/local/options
 qemu-image/local/misc_files/
 qemu-image/local/valgrind.files
+docs/demo/build/
+docs/demo/*.mp4
+qemu-image/local/snippets/data_files.custom
+qemu-image/local/snippets/ifs_files.custom
+qemu-image/local/snippets/ifs_start.custom
+qemu-image/local/snippets/post_start.custom
+qemu-image/local/snippets/profile.custom
