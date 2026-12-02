@@ -1,0 +1,29 @@
+qemu-system-x86_64: GLib: g_timer_elapsed: assertion 'timer != NULL' failed
+QEMU /workspace/bounties/qnx-hosttools/qemu-10.0.3/bld/qemu-system-x86_64, -machine pc, accel=qtest, -device i6300esb at 00:05.0, -action watchdog=reset
+
+[1] identify and probe
+  ok    PCI id 0x25ab8086
+  ok    config register 0x0001: reboot on, ~1 kHz scale, stage-1 field 1
+  ok    cold boot: no previous watchdog reset, not locked
+[2] 4000 ms timeout, kicked every 1000 ms for 60 s of virtual time
+  ok    preload 2035 ticks per stage (4000.973 ms total)
+  ok    enabled
+  ok    no reset while fed (virtual clock now 60.000 s)
+[3] stop kicking: device must reset after both stages
+  ok    machine reset 4001 ms after the last kick (expected 4000.973 ms)
+[4] next boot: driver reads the previous-reboot flag
+  ok    boot_was_wdt = 1
+  ok    flag cleared by driver (reload reg 0x0000)
+[5] stop() disables the timer when not locked
+  ok    stop ok
+  ok    no reset in 5 s after stop
+[6] nowayout: lock bit holds the timer on until reset
+  ok    stop refused with -EBUSY
+  ok    reset 2002 ms later anyway
+  ok    lock cleared by the reset
+[7] supervisor + kicker on QEMU's clock: control loop hangs at t=5 s
+  ok    supervisor tripped at 5.250 s (deadline miss)
+  ok    QEMU reset the machine 4010 ms after the hang (bound 4360 ms)
+  ok    20 kicks, 16 withheld
+
+ALL PASSED (0 failed)
