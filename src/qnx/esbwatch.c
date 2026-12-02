@@ -4,7 +4,7 @@
  * registered critical process is meeting its heartbeat deadline.
  *
  *   esbwatch [-t hw_timeout_ms] [-k kick_period_ms] [-p priority]
- *            [-d default_deadline_ms] [-i pci_index] [-n] [-v]
+ *            [-d default_deadline_ms] [-i pci_index] [-n] [-v] [-L]
  *
  * One thread, one dispatch loop. A periodic timer delivers a pulse at the
  * configured priority; client messages are served at the client's priority
@@ -270,7 +270,7 @@ static void on_signal(int sig)
 static void usage(void)
 {
     fprintf(stderr, "usage: esbwatch [-t hw_timeout_ms] [-k kick_ms] [-p prio] "
-                    "[-d default_deadline_ms] [-i pci_index] [-n] [-v]\n");
+                    "[-d default_deadline_ms] [-i pci_index] [-n] [-v] [-L]\n");
     exit(2);
 }
 
@@ -279,7 +279,7 @@ int main(int argc, char **argv)
     unsigned pci_index = 0;
     int nowayout = 0, opt;
 
-    while ((opt = getopt(argc, argv, "t:k:p:d:i:nv")) != -1) {
+    while ((opt = getopt(argc, argv, "t:k:p:d:i:nvL")) != -1) {
         switch (opt) {
         case 't': g.hw_timeout_ms = (uint32_t)strtoul(optarg, NULL, 0); break;
         case 'k': g.kick_ms = (uint32_t)strtoul(optarg, NULL, 0); break;
@@ -288,6 +288,7 @@ int main(int argc, char **argv)
         case 'i': pci_index = (unsigned)strtoul(optarg, NULL, 0); break;
         case 'n': nowayout = 1; break;
         case 'v': g.verbose++; esb_qnx_trace = 1; break;
+        case 'L': esb_qnx_cfg_direct = 0; break;
         default: usage();
         }
     }

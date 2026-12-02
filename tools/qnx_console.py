@@ -16,7 +16,9 @@ import os, re, select, subprocess, sys, time
 img, logf, scen = sys.argv[1:4]
 qopts = open(os.path.join(img, "output/build/qemu_options")).read().split()
 accel = ["-enable-kvm", "-cpu", "host"] if os.access("/dev/kvm", os.W_OK) else ["-accel", "tcg", "-cpu", "max"]
-cmd = ["qemu-system-x86_64", "-smp", "2", *accel, "-m", "1G",
+qemu = os.environ.get("QEMU", "qemu-system-x86_64")
+datadir = ["-L", os.environ["QEMU_DATADIR"]] if os.environ.get("QEMU_DATADIR") else []
+cmd = [qemu, *datadir, "-smp", "2", *accel, "-m", "1G",
        "-drive", f"file={img}/output/disk-qemu.vmdk,if=ide,id=drv0",
        "-kernel", f"{img}/output/ifs.bin", "-nographic", "-serial", "mon:stdio",
        "-object", "rng-random,filename=/dev/urandom,id=rng0", "-device", "virtio-rng-pci,rng=rng0",

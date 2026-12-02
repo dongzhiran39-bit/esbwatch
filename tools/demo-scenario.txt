@@ -29,8 +29,8 @@ sleep 3
 note --- waiting for the injected hang ---
 expect HANG injected 60
 note --- hang injected; expecting deadline-miss, TRIP, then hardware reset ---
-expect TRIP 30
-expect feeding stopped 10
+expect feeding stopped 30
+expect TRIP 10
 expect SeaBIOS 60
 note --- QEMU reset the guest (i6300esb fired, -action watchdog=reset) ---
 expect Startup complete 400

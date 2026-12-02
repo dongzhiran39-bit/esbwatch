@@ -15,6 +15,7 @@ struct esb_qnx {
 };
 
 extern int esb_qnx_trace;
+extern int esb_qnx_cfg_direct;   /* x86: exact-width CF8/CFC config access */
 int  esb_qnx_open(struct esb_qnx *q, unsigned index, struct esb_bus *bus);
 void esb_qnx_close(struct esb_qnx *q);
 

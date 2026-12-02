@@ -6,12 +6,14 @@ hardware **only while every registered critical process meets its heartbeat
 deadline**. If a control loop hangs, spins, or crashes, the feeding stops and
 the hardware resets the machine within a bound you can compute ahead of time.
 
-> **Status (honest):** the portable driver logic and the supervisor are
-> written and tested on Linux, including against **QEMU's real i6300esb
-> device model** through QEMU's qtest interface (`make qtest`). The QNX
-> resource manager (`src/qnx/`) is written against the QNX 8.0 APIs but
-> **has not been compiled with `qcc` or run on QNX yet**. That needs a
-> QNX Everywhere license. See [docs/STATUS.md](docs/STATUS.md).
+> **Status (honest):** runs on **QNX 8.0 in QEMU** (x86_64, TCG). The full
+> demo has been observed: a fed watchdog, then an injected hang, `TRIP`, a
+> hardware reset by QEMU's i6300esb, and on reboot "previous boot ended in a
+> watchdog reset" (`docs/evidence/demo-console.log`). The aarch64le build
+> compiles but has not been run. On x86 the 0x60/0x68 config registers are
+> written at exact width through 0xCF8/0xCFC, because libpci issued 32-bit
+> accesses that QEMU's model ignores. Details in
+> [docs/STATUS.md](docs/STATUS.md).
 
 Category: **Low-level Software** (board support component / device driver).
 
@@ -92,8 +94,8 @@ esbctl run telemetry 2000 500 -N &      # non-critical: failures are logged only
 cat /dev/esbwatch
 ```
 
-Steps not yet checked against a real SDP (image file names, getting files into
-the image) are marked TODO in `tools/run-qemu.sh` and `docs/STATUS.md`.
+The demo can be replayed headless with
+`python3 tools/qnx_console.py qemu-image docs/evidence/demo-console.log tools/demo-scenario.txt`.
 
 ## Layout
 

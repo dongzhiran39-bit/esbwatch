@@ -42,22 +42,49 @@ Done and observed:
   loop under TCG: 9.3 ms. The injected hang gives `deadline-miss` and `TRIP` at
   24.512 s, and feeding stops (`docs/evidence/demo-console.log`).
 
-**Open blocker: the hardware reset does not happen.** After `TRIP` (no kicks)
-the guest keeps running for more than 10 s. With `esbwatch` frozen by SIGSTOP,
-there is still no reset after 30 s (`docs/evidence/sigstop-no-reset.log`). The
-enable bit reads back set. The same `esb_hw.c` resets QEMU 10.0.3's i6300esb in
-4001 ms under qtest, so the suspicion is that the BAR0 MMIO writes (unlock,
-preload, reload) don't reach the device from the QNX guest. The timer would then
-run on its power-on preload of about 17 min per stage. This is not verified yet.
-Next: rebuild QEMU with i6300esb debug output (or watch its writes through the
-gdbstub/monitor), check the access width and offsets, and compare with the qtest
-trace. Until this is fixed, the "previous boot ended in a watchdog reset" step
-has **not** been demonstrated on QNX.
+**Hardware reset: working (2026-12-02, ~00:10 ET).** Full demo on stock Debian
+QEMU 10.0.13, TCG (`docs/evidence/demo-console.log`): healthy feeding (68 kicks,
+0 withheld), then the injected hang, `deadline-miss` and `TRIP` at 24.512 s,
+feeding stopped, i6300esb reset (SeaBIOS), and after reboot esbwatch prints
+`PREVIOUS BOOT ENDED IN A WATCHDOG RESET`. `cat /dev/esbwatch` shows
+`previous boot ended in a watchdog reset`. This run did not time the reset
+latency precisely; the bound and the qtest measurement (4001 ms) are above.
+
+Root cause of the earlier "no reset", found by rebuilding QEMU 10.0.3 with
+`I6300ESB_DEBUG` (`docs/evidence/qemu-esbdebug-before-fix.log`):
+
+* The BAR0 MMIO was correct: 16-bit `0x80`/`0x86` unlock at 0x0C, 32-bit
+  preload `0x7f3` (2035) at 0x00 and 0x04, kick `0x100` at 0x0C. The PCI command
+  register was 0x0103, so memory decode was on.
+* The config writes were the problem. Through libpci + `pci_hw-Intel_x86.so`,
+  `pci_device_cfg_wr16(0x60)` and `pci_device_cfg_wr8(0x68)` reach the device as
+  **32-bit** accesses (`addr = 60, data = 3, len = 4`; `addr = 68, data = 2,
+  len = 4`). QEMU's `i6300esb_config_write()` only handles `0x60` with `len == 2`
+  and `0x68` with `len == 1`. Anything else goes to `pci_default_write_config()`,
+  which stores the byte (so the readback check passed) but never sets
+  `d->enabled`. The timer therefore never ran.
+* Fix (`src/qnx/esb_bus_qnx.c`): on x86, config reads and writes of these
+  registers use PCI mechanism #1 (0xCF8/0xCFC) at the exact width, under the
+  I/O privilege esbwatch already holds. libpci still does discovery, attach,
+  BAR and command-register handling. `esbwatch -L` goes back to libpci config
+  access. After the fix QEMU logs `len = 2` / `len = 1`, `restart_timer: stage 1,
+  timeout 2000486400` on every kick, then stage 1 expiry, stage 2 expiry and a
+  reset when esbwatch is SIGSTOPped
+  (`docs/evidence/qemu-esbdebug-sigstop-reset.log`).
+* Caveat: direct CF8/CFC access bypasses pci-server's serialisation. That is
+  acceptable for this QEMU target, which has an idle pci-server after
+  enumeration, but it isn't a general-purpose pattern. Real 6300ESB silicon
+  decodes byte lanes and would likely work with the libpci path (`-L`); that is
+  untested.
+
+Also built: `make -C qnx` (x86_64 + aarch64le), 0 warnings. The aarch64le
+binaries have not been run; there the config path is libpci only.
 
 ## Still to do
 
-* [ ] Fix the reset above, then run `tools/demo-scenario.txt` end to end.
-* [ ] aarch64le build. Kick lateness with and without `esbctl hog`.
+* [x] Hardware reset and the end-to-end demo (`tools/demo-scenario.txt`).
+* [x] aarch64le build (not run).
+* [ ] Precise reset-latency timing in the guest. Kick lateness with and without `esbctl hog`.
 * [ ] Observe that killing a client produces `close_ocb` without the magic.
 * [ ] Check whether SDP 8.0 already ships an i6300esb driver.
 
