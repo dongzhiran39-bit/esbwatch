@@ -1,5 +1,7 @@
 #!/bin/sh
 # Boot a QNX 8.0 x86_64 QEMU image with the i6300esb watchdog attached.
+# Preferred path: qemu-image/ + `mkqnximage --run`, which picks up
+# qemu-image/local/snippets/qemu_options.custom. This script is the manual fallback.
 #
 # STATUS: NOT YET RUN. The exact image file names and the base QEMU command
 # line come from mkqnximage and must be checked against a real SDP 8.0

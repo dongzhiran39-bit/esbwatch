@@ -17,6 +17,22 @@ Last updated 2026-12-01.
 * QEMU quirk found: in 10.0.3 the config readback of the stage-1 field is
   `0x11`-masked. It is harmless and documented.
 
+## Toolchain (2026-12-01, 23:30 ET)
+
+* QNX Software Center 2.0.4 installed headless at `~/qnx/qnxsoftwarecenter`
+  (EULA accepted with `--agree`). `-testConnections` passes.
+* Not installed yet: SDP 8.0. The CLI only takes myQNX credentials as
+  `-myqnx.password <pw>` or through `@<options_file>` (one argument per line).
+  Without credentials, `-list` fails ("allrepos is null") and no license keys
+  are local.
+* Ready to run: `../qnx-hosttools/install-sdp.sh`, which reads
+  `~/.qnx/myqnx-options`. It runs sync and activate on the licenses, mirrors
+  the baseline, installs `com.qnx.qnx800` into `~/qnx800`, then adds the PCI
+  server/lib, devs-virtio and mkqnximage packages. Package IDs come from
+  QNX's CTI 8.0.5 list (copy in `../qnx-hosttools/`).
+* mkqnximage takes extra QEMU options from `local/snippets/qemu_options.custom`
+  (see `qemu-image/`).
+
 ## Not yet done (needs a QNX Everywhere license and SDP 8.0)
 
 * [ ] Compile `src/qnx/*.c` with `qcc -Vgcc_ntox86_64` and `-Vgcc_ntoaarch64le`.

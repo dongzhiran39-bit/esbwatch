@@ -1,0 +1,1 @@
+-device i6300esb -action watchdog=reset

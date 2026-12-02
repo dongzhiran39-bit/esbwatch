@@ -1,0 +1,5 @@
+# esbwatch binaries (built by `make -C qnx ARCHES=x86_64`).
+# target-path=host-path; host path relative to this mkqnximage directory.
+# TODO verify the base directory mkqnximage resolves host paths against.
+[perms=755] usr/bin/esbwatch=../qnx/out-qnx/x86_64/esbwatch
+[perms=755] usr/bin/esbctl=../qnx/out-qnx/x86_64/esbctl
